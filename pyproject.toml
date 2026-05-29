@@ -13,4 +13,7 @@ dependencies = [
     "tiktoken",
     "python-dotenv",
     "langchain-core>=1.4.0",
+    "psycopg[binary]>=3.3.4",
+    "pgvector>=0.4.2",
+    "elasticsearch>=8,<9",
 ]

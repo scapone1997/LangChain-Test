@@ -1,72 +1,88 @@
 from src.config import PDF_PATH, TOP_K
-from src.document_loader import load_pdf
-from src.splitter import split_documents
-from src.vector_store import create_vector_db, create_retriever
-from src.llm import create_llm
-from src.rag_pipeline import answer_question
+
+from src.model.document_loader import load_pdf
+from src.model.splitter import split_documents
+from src.model.embeddings import create_embedding_model
+from src.model.llm import create_llm
+
+from src.model.pgvector_store import (
+    init_pgvector_table,
+    clear_pgvector_table,
+    save_chunks_to_pgvector
+)
+
+from src.model.elastic_store import (
+    clear_elastic_index,
+    save_chunks_to_elastic
+)
+
+from src.controller.rag_pipeline import RagPipeline
+from src.view.cli import CliView
 
 
-def print_sources(docs):
+def index_documents():
     """
-    Stampa le pagine usate dal retriever.
-    """
-    print("\nPagine usate:")
-
-    for doc in docs:
-        page = doc.metadata.get("page", "N/A")
-        print(f"- pagina {page}")
-
-
-def chat_loop(llm, retriever):
-    """
-    Ciclo interattivo per fare domande al documento.
-    """
-    while True:
-        question = input("\nDomanda: ")
-
-        if question.lower() in ["exit", "quit", "/bye"]:
-            break
-
-        answer, docs = answer_question(
-            llm=llm,
-            retriever=retriever,
-            question=question
-        )
-
-        print("\nRisposta:\n")
-        print(answer)
-
-        print_sources(docs)
-
-
-def main():
-    """
-    Punto di ingresso del programma.
+    Indicizza il PDF sia su Elasticsearch sia su pgvector.
     """
     print("Caricamento PDF...")
     documents = load_pdf(PDF_PATH)
 
     print(f"Pagine caricate: {len(documents)}")
 
-    print("Divisione in chunk...")
+    print("Split in chunk...")
     chunks = split_documents(documents)
 
     print(f"Chunk creati: {len(chunks)}")
 
-    print("Creazione vector DB...")
-    vector_db = create_vector_db(chunks)
+    embedding_model = create_embedding_model()
 
-    retriever = create_retriever(
-        vector_db=vector_db,
-        top_k=TOP_K
+    print("Preparazione pgvector...")
+    init_pgvector_table()
+    clear_pgvector_table()
+
+    print("Salvataggio embeddings su pgvector...")
+    save_chunks_to_pgvector(
+        chunks=chunks,
+        embedding_model=embedding_model
     )
+
+    print("Preparazione Elasticsearch...")
+    clear_elastic_index()
+
+    print("Salvataggio chunk su Elasticsearch...")
+    save_chunks_to_elastic(chunks)
+
+    return embedding_model
+
+
+def main():
+    """
+    Entry point.
+    """
+    embedding_model = index_documents()
 
     llm = create_llm()
 
-    print("\nRAG locale pronto.")
-    print("Scrivi 'exit' per uscire.")
+    rag_pipeline = RagPipeline(
+        llm=llm,
+        embedding_model=embedding_model,
+        top_k=TOP_K
+    )
 
-    chat_loop(llm, retriever)
+    view = CliView()
+    view.show_startup()
+
+    while True:
+        question = view.ask_question()
+
+        if view.should_exit(question):
+            break
+
+        result = rag_pipeline.answer(question)
+
+        view.show_answer(result["answer"])
+
+        view.show_sources(result["sources"])
 
 
 if __name__ == "__main__":

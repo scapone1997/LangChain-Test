@@ -5,7 +5,7 @@ from src.config import LLM_MODEL
 
 def create_llm():
     """
-    Crea il modello LLM locale tramite Ollama.
+    Crea il modello LLM locale.
     """
     return ChatOllama(
         model=LLM_MODEL,

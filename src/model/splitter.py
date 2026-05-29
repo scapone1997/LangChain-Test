@@ -5,7 +5,7 @@ from src.config import CHUNK_SIZE, CHUNK_OVERLAP
 
 def split_documents(documents):
     """
-    Divide i documenti in chunk con overlap.
+    Divide le pagine del PDF in chunk più piccoli.
     """
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=CHUNK_SIZE,
