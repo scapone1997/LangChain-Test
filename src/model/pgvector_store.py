@@ -1,10 +1,7 @@
 import psycopg
 from pgvector.psycopg import register_vector
 
-from src.config import POSTGRES_DSN
-
-
-EMBEDDING_DIMENSION = 768
+from src.config import POSTGRES_DSN, EMBEDDING_DIMENSION
 
 
 def get_connection():

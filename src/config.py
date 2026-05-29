@@ -16,3 +16,5 @@ POSTGRES_DSN = "postgresql://admin:admin@localhost:5432/ragdb"
 
 ELASTIC_URL = "http://localhost:9200"
 ELASTIC_INDEX = "documents"
+
+EMBEDDING_DIMENSION = 768
