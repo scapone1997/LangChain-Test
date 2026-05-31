@@ -18,3 +18,7 @@ ELASTIC_URL = "http://localhost:9200"
 ELASTIC_INDEX = "documents"
 
 EMBEDDING_DIMENSION = 768
+
+KEYCLOAK_URL = "http://localhost:8080"
+KEYCLOAK_REALM = "langchain-realm"
+KEYCLOAK_CLIENT_ID = "frontend_client_id"

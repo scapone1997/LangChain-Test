@@ -4,6 +4,11 @@ from src.repository.elastic_repository import ElasticRepository
 from src.repository.pgvector_repository import PgvectorRepository
 from src.service.document_service import DocumentService
 from src.service.query_service import QueryService
+import httpx
+from jose import jwt, JWTError
+from fastapi import HTTPException, Security
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from src.config import KEYCLOAK_URL, KEYCLOAK_REALM, KEYCLOAK_CLIENT_ID
 
 # istanze singleton
 _elastic = ElasticRepository()
@@ -30,3 +35,19 @@ def get_document_service() -> DocumentService:
 
 def get_query_service() -> QueryService:
     return _query_service
+
+security = HTTPBearer()
+
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Security(security)
+) -> dict:
+    token = credentials.credentials
+    try:
+        jwks_url = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
+        async with httpx.AsyncClient() as client:
+            r = await client.get(jwks_url)
+            jwks = r.json()
+        payload = jwt.decode(token, jwks, algorithms=["RS256"], audience=KEYCLOAK_CLIENT_ID)
+        return payload
+    except JWTError as e:
+        raise HTTPException(status_code=401, detail="Token non valido")
