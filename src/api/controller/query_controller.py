@@ -9,7 +9,7 @@ router = APIRouter(prefix="/query", tags=["query"])
 
 
 @router.post("", response_model=QueryResponse)
-async def query(
+def query(
     request: QueryRequest,
     query_service: QueryService = Depends(get_query_service)
 ):

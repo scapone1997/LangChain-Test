@@ -221,3 +221,5 @@ __marimo__/
 __pycache__/
 chroma_db/
 *.pyc
+
+.idea
