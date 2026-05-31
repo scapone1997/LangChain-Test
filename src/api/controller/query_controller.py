@@ -11,10 +11,10 @@ router = APIRouter(prefix="/query", tags=["query"])
 @router.post("", response_model=QueryResponse)
 async def query(
     request: QueryRequest,
-    service: QueryService = Depends(get_query_service)
+    query_service: QueryService = Depends(get_query_service)
 ):
     logger.info(f"Query ricevuta: {request.question}")
-    result = service.answer(request.question)
+    result = query_service.answer(request.question)
 
     sources = [
         Source(

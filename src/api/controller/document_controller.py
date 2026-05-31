@@ -11,7 +11,7 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 @router.post("/upload", response_model=UploadResponse)
 async def upload_document(
     file: UploadFile = File(...),
-    service: DocumentService = Depends(get_document_service)
+    document_service: DocumentService = Depends(get_document_service)
 ):
     logger.info(f"Upload ricevuto: {file.filename}")
 
@@ -20,6 +20,6 @@ async def upload_document(
         raise HTTPException(status_code=400, detail="Solo file PDF accettati.")
 
     content = await file.read()
-    chunks_indexed = await service.index_document(content, file.filename)
+    chunks_indexed = await document_service.index_document(content, file.filename)
 
     return UploadResponse(filename=file.filename, chunks_indexed=chunks_indexed)
