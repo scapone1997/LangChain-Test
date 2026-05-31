@@ -1,6 +1,8 @@
 from src.model.elastic_store import keyword_search
 from src.model.pgvector_store import semantic_search
+import logging
 
+logger = logging.getLogger(__name__)
 
 class RagPipeline:
     """

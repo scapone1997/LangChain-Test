@@ -16,4 +16,5 @@ dependencies = [
     "psycopg[binary]>=3.3.4",
     "pgvector>=0.4.2",
     "elasticsearch>=8,<9",
+    "fastapi[standard]>=0.136.3",
 ]

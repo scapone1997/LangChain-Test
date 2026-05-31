@@ -1,8 +1,10 @@
+import logging
 import psycopg
 from pgvector.psycopg import register_vector
 
 from src.config import POSTGRES_DSN, EMBEDDING_DIMENSION
 
+logger = logging.getLogger(__name__)
 
 def get_connection():
     """
@@ -53,6 +55,8 @@ def save_chunks_to_pgvector(chunks, embedding_model):
     """
     Salva chunk, metadati ed embedding in PostgreSQL.
     """
+
+    logger.info(f"Salvataggio {len(chunks)} chunks su pgvector")
     with get_connection() as conn:
         register_vector(conn)
 
@@ -88,6 +92,7 @@ def semantic_search(query: str, embedding_model, top_k: int):
     Cerca i chunk semanticamente più simili usando pgvector.
     Minore distance = maggiore similarità.
     """
+    logger.info(f"Semantic search: '{query}' (top_k={top_k})")
     query_embedding = embedding_model.embed_query(query)
 
     with get_connection() as conn:

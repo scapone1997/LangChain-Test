@@ -1,8 +1,9 @@
+import logging
 from elasticsearch import Elasticsearch
 from elasticsearch.exceptions import NotFoundError
-
 from src.config import ELASTIC_URL, ELASTIC_INDEX
 
+logger = logging.getLogger(__name__)
 
 def get_elastic_client():
     """
@@ -15,9 +16,6 @@ def get_elastic_client():
 
 
 def init_elastic_index():
-    """
-    Crea l'indice Elasticsearch se non esiste.
-    """
     es = get_elastic_client()
 
     if es.indices.exists(index=ELASTIC_INDEX).body:
@@ -36,9 +34,6 @@ def init_elastic_index():
 
 
 def clear_elastic_index():
-    """
-    Cancella e ricrea l'indice Elasticsearch.
-    """
     es = get_elastic_client()
 
     try:
@@ -50,9 +45,7 @@ def clear_elastic_index():
 
 
 def save_chunks_to_elastic(chunks):
-    """
-    Salva i chunk in Elasticsearch.
-    """
+    logger.info(f"Salvataggio {len(chunks)} chunks su Elasticsearch")
     es = get_elastic_client()
 
     for index, chunk in enumerate(chunks):
@@ -70,9 +63,7 @@ def save_chunks_to_elastic(chunks):
 
 
 def keyword_search(query: str, top_k: int):
-    """
-    Cerca chunk usando full-text search BM25.
-    """
+    logger.info(f"Keyword search: '{query}' (top_k={top_k})")
     es = get_elastic_client()
 
     response = es.search(
