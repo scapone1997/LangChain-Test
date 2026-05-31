@@ -1,5 +1,4 @@
 from pydantic import BaseModel
-from typing import List, Any
 
 
 class UploadResponse(BaseModel):
@@ -19,4 +18,4 @@ class Source(BaseModel):
 
 class QueryResponse(BaseModel):
     answer: str
-    sources: List[Source]
+    sources: list[Source]

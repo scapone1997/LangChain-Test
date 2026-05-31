@@ -3,5 +3,5 @@ from fastapi import APIRouter
 router = APIRouter(tags=["health"])
 
 @router.get("/health")
-async def hello():
-    return {"message": "Hello, World!"}
+async def health():
+    return {"status": "ok"}
