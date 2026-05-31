@@ -45,10 +45,15 @@ class DocumentService:
         pages = self._parse_pdf(data)
         chunks = self._split(pages)
 
+        # embeddings calcolati nel service, non nel repository
+        embeddings = self.embedding_model.embed_documents(
+            [chunk.page_content for chunk in chunks]
+        )
+
         self.elastic.clear_index()
         self.pgvector.clear_table()
         self.elastic.save_chunks(chunks)
-        self.pgvector.save_chunks(chunks, self.embedding_model)
+        self.pgvector.save_chunks(chunks, embeddings)  # passa i vettori già pronti
 
         logger.info(f"Indicizzazione completata: {filename} ({len(chunks)} chunks)")
         return len(chunks)

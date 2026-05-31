@@ -9,15 +9,14 @@ logger = logging.getLogger(__name__)
 class PgvectorRepository:
 
     def _get_connection(self):
-        return psycopg.connect(POSTGRES_DSN)
+        conn = psycopg.connect(POSTGRES_DSN)
+        register_vector(conn)
+        return conn
 
     def init_table(self):
         with self._get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("CREATE EXTENSION IF NOT EXISTS vector;")
-            conn.commit()
-            register_vector(conn)
-            with conn.cursor() as cur:
                 cur.execute(f"""
                     CREATE TABLE IF NOT EXISTS document_chunks (
                         id SERIAL PRIMARY KEY,
@@ -37,45 +36,33 @@ class PgvectorRepository:
             conn.commit()
         logger.info("Tabella pgvector svuotata")
 
-    def save_chunks(self, chunks, embedding_model):
+    def save_chunks(self, chunks, embeddings: list):
         logger.info(f"Salvataggio {len(chunks)} chunks su pgvector")
         with self._get_connection() as conn:
-            register_vector(conn)
             with conn.cursor() as cur:
-                for chunk in chunks:
-                    embedding = embedding_model.embed_query(chunk.page_content)
+                for chunk, embedding in zip(chunks, embeddings):
                     cur.execute(
-                        """
-                        INSERT INTO document_chunks (content, page, source, embedding)
-                        VALUES (%s, %s, %s, %s)
-                        """,
-                        (
-                            chunk.page_content,
-                            chunk.metadata.get("page"),
-                            chunk.metadata.get("source"),
-                            embedding
-                        )
+                        "INSERT INTO document_chunks (content, page, source, embedding) VALUES (%s, %s, %s, %s)",
+                        (chunk.page_content, chunk.metadata.get("page"), chunk.metadata.get("source"), embedding)
                     )
             conn.commit()
         logger.info("Salvataggio pgvector completato")
 
-    def semantic_search(self, query: str, embedding_model, top_k: int) -> list[dict]:
-        logger.info(f"Semantic search: '{query}' (top_k={top_k})")
-        query_embedding = embedding_model.embed_query(query)
+    def semantic_search(self, query_embedding: list, top_k: int) -> list[dict]:
+        logger.info(f"Semantic search (top_k={top_k})")
         with self._get_connection() as conn:
-            register_vector(conn)
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT id, content, page, source, embedding <=> %s AS distance
+                    SELECT id, content, page, source, embedding <=> %s::vector AS distance
                     FROM document_chunks
-                    ORDER BY embedding <=> %s
+                    ORDER BY embedding <=> %s::vector
                     LIMIT %s;
                     """,
                     (query_embedding, query_embedding, top_k)
                 )
                 rows = cur.fetchall()
-        results = [
+        return [
             {
                 "id": row[0],
                 "content": row[1],
@@ -86,5 +73,3 @@ class PgvectorRepository:
             }
             for row in rows
         ]
-        logger.info(f"Semantic search: {len(results)} risultati")
-        return results
