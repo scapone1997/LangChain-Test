@@ -25,8 +25,8 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup():
     _elastic.init_index()
-    _pgvector.init_table()
+    _pgvector.check_if_table_exists()
 
 app.include_router(health_controller.router)
-app.include_router(document_controller.router, dependencies=[Depends(get_current_user)])
-app.include_router(query_controller.router, dependencies=[Depends(get_current_user)])
+app.include_router(document_controller.router)
+app.include_router(query_controller.router)

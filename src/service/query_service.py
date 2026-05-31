@@ -15,11 +15,11 @@ class QueryService:
         self.elastic = elastic
         self.pgvector = pgvector
 
-    def _hybrid_retrieval(self, question: str) -> list[dict]:
+    def _hybrid_retrieval(self, question: str, user_id: str) -> list[dict]:
         query_embedding = self.embedding_model.embed_query(question)
 
-        keyword_results = self.elastic.keyword_search(question, TOP_K)
-        semantic_results = self.pgvector.semantic_search(query_embedding, TOP_K)
+        keyword_results = self.elastic.keyword_search(question, TOP_K, user_id)
+        semantic_results = self.pgvector.semantic_search(query_embedding, TOP_K, user_id)
 
         merged = {}
         for result in keyword_results + semantic_results:
@@ -29,9 +29,9 @@ class QueryService:
 
         return list(merged.values())[:TOP_K]
 
-    def answer(self, question: str) -> dict:
-        logger.info(f"Query: '{question}'")
-        results = self._hybrid_retrieval(question)
+    def answer(self, question: str, user_id: str) -> dict:
+        logger.info(f"Query: '{question}' per user_id={user_id}")
+        results = self._hybrid_retrieval(question, user_id)
         context = "\n\n".join(r["content"] for r in results)
         prompt = GENERAL_PROMPT.format(context=context, question=question)
 

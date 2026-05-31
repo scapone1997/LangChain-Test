@@ -40,8 +40,8 @@ class DocumentService:
         logger.info(f"Chunks prodotti: {len(chunks)}")
         return chunks
 
-    async def index_document(self, data: bytes, filename: str) -> int:
-        logger.info(f"Inizio indicizzazione: {filename}")
+    async def index_document(self, data: bytes, filename: str, user_id: str) -> int:
+        logger.info(f"Inizio indicizzazione: {filename} per user_id={user_id}")
         pages = self._parse_pdf(data)
         chunks = self._split(pages)
 
@@ -50,10 +50,8 @@ class DocumentService:
             [chunk.page_content for chunk in chunks]
         )
 
-        self.elastic.clear_index()
-        self.pgvector.clear_table()
-        self.elastic.save_chunks(chunks)
-        self.pgvector.save_chunks(chunks, embeddings)  # passa i vettori già pronti
+        self.elastic.save_chunks(chunks, user_id)
+        self.pgvector.save_chunks(chunks, embeddings, user_id)
 
         logger.info(f"Indicizzazione completata: {filename} ({len(chunks)} chunks)")
         return len(chunks)
