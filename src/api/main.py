@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api.controller import document_controller, query_controller, health_controller
+from src.api.controller import document_controller, query_controller, health_controller, user_controller
 from src.api import dependencies
 
 logging.basicConfig(
@@ -42,3 +42,4 @@ app.add_middleware(
 app.include_router(health_controller.router)
 app.include_router(document_controller.router)
 app.include_router(query_controller.router)
+app.include_router(user_controller.router)

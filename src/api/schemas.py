@@ -19,3 +19,8 @@ class Source(BaseModel):
 class QueryResponse(BaseModel):
     answer: str
     sources: list[Source]
+
+class UserUpdateRequest(BaseModel):
+    given_name: str
+    family_name: str
+    email: str
