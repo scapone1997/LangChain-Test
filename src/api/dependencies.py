@@ -53,13 +53,21 @@ security = HTTPBearer()
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Security(security)
 ) -> dict:
+    # Estrae il token JWT dall'header "Authorization: Bearer <token>"
     token = credentials.credentials
     try:
+        # Recupera le chiavi pubbliche da Keycloak per verificare la firma del token
         jwks_url = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
         async with httpx.AsyncClient() as client:
             r = await client.get(jwks_url)
             jwks = r.json()
+
+        # Verifica firma, scadenza e audience del token — lancia JWTError se non valido
         payload = jwt.decode(token, jwks, algorithms=["RS256"], audience=KEYCLOAK_CLIENT_ID)
+
+        # Restituisce il payload decodificato (contiene sub, email, ruoli, ecc.)
         return payload
+
     except JWTError:
+        # Token assente, scaduto o falsificato → blocca la richiesta
         raise HTTPException(status_code=401, detail="Token non valido")
