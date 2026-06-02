@@ -1,9 +1,11 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from src.api.controller import document_controller, query_controller, health_controller
-from src.api.dependencies import _elastic, _pgvector
+from src.api import dependencies
 
 logging.basicConfig(
     level=logging.INFO,
@@ -14,7 +16,21 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("elastic_transport").setLevel(logging.WARNING)
 
 
-app = FastAPI(title="RAG API", version="1.0.0")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    # PRIMA del yield → eseguito all'AVVIO dell'app
+    dependencies.init_dependencies()
+    dependencies._elastic.init_index()
+    dependencies._pgvector.check_if_table_exists()
+
+    yield # ← qui l'app è "viva" e risponde alle richieste
+
+    # DOPO il yield → eseguito allo SPEGNIMENTO dell'app
+    # (chiusura connessioni, cleanup, ecc.)
+
+
+app = FastAPI(title="RAG API", version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -22,11 +38,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-@app.on_event("startup")
-async def startup():
-    _elastic.init_index()
-    _pgvector.check_if_table_exists()
 
 app.include_router(health_controller.router)
 app.include_router(document_controller.router)

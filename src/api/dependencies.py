@@ -10,23 +10,33 @@ from fastapi import HTTPException, Security
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from src.config import KEYCLOAK_URL, KEYCLOAK_REALM, KEYCLOAK_CLIENT_ID
 
-# istanze singleton
-_elastic = ElasticRepository()
-_pgvector = PgvectorRepository()
-_embedding_model = create_embedding_model()
-_llm = create_llm()
+_elastic: ElasticRepository = None
+_pgvector: PgvectorRepository = None
+_embedding_model = None
+_llm = None
+_document_service: DocumentService = None
+_query_service: QueryService = None
 
-_document_service = DocumentService(
-    embedding_model=_embedding_model,
-    elastic=_elastic,
-    pgvector=_pgvector
-)
-_query_service = QueryService(
-    llm=_llm,
-    embedding_model=_embedding_model,
-    elastic=_elastic,
-    pgvector=_pgvector
-)
+
+def init_dependencies():
+    global _elastic, _pgvector, _embedding_model, _llm, _document_service, _query_service
+
+    _elastic = ElasticRepository()
+    _pgvector = PgvectorRepository()
+    _embedding_model = create_embedding_model()
+    _llm = create_llm()
+
+    _document_service = DocumentService(
+        embedding_model=_embedding_model,
+        elastic=_elastic,
+        pgvector=_pgvector
+    )
+    _query_service = QueryService(
+        llm=_llm,
+        embedding_model=_embedding_model,
+        elastic=_elastic,
+        pgvector=_pgvector
+    )
 
 
 def get_document_service() -> DocumentService:
@@ -36,7 +46,9 @@ def get_document_service() -> DocumentService:
 def get_query_service() -> QueryService:
     return _query_service
 
+
 security = HTTPBearer()
+
 
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Security(security)
@@ -49,5 +61,5 @@ async def get_current_user(
             jwks = r.json()
         payload = jwt.decode(token, jwks, algorithms=["RS256"], audience=KEYCLOAK_CLIENT_ID)
         return payload
-    except JWTError as e:
+    except JWTError:
         raise HTTPException(status_code=401, detail="Token non valido")
