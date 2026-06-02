@@ -1,8 +1,9 @@
 import logging
-from fastapi import FastAPI, Depends
-from src.api.controller import document_controller, query_controller, health_controller
-from src.api.dependencies import _elastic, _pgvector, get_current_user
+
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from src.api.controller import document_controller, query_controller, health_controller
+from src.api.dependencies import _elastic, _pgvector
 
 logging.basicConfig(
     level=logging.INFO,
