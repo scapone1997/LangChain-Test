@@ -12,30 +12,80 @@ class UserService:
         self.admin_client_secret = admin_client_secret
 
     async def _get_admin_token(self) -> str:
+        # Endpoint OAuth2 di Keycloak utilizzato per ottenere
+        # un token amministrativo tramite client credentials
         url = f"{self.keycloak_url}/realms/master/protocol/openid-connect/token"
+
         async with httpx.AsyncClient() as client:
-            r = await client.post(url,
+            r = await client.post(
+                url,
                 data={
                     "grant_type": "client_credentials",
                     "client_id": self.admin_client_id,
                     "client_secret": self.admin_client_secret,
                 }
-             )
-            r.raise_for_status()
-            return r.json()["access_token"]
+            )
 
-    async def update_user(self, user_id: str, given_name: str, family_name: str, email: str):
-        logger.info(f"Aggiornamento utente {user_id}")
+            # Solleva un'eccezione in caso di errore HTTP (4xx/5xx)
+            r.raise_for_status()
+
+            # Restituisce il token JWT da usare nelle API admin di Keycloak
+            return r.json()["access_token"]
+        
+    
+    async def get_user_info(
+            self,
+            user_id: str
+    ):
+        
+        logger.info(f"Prelevamento info da Keycloak per user {user_id}")
+        
         admin_token = await self._get_admin_token()
         url = f"{self.keycloak_url}/admin/realms/{self.realm}/users/{user_id}"
+
         async with httpx.AsyncClient() as client:
-            r = await client.put(url,
+            r = await client.get(
+                url,
+                headers={
+                    "Authorization": f"Bearer {admin_token}"
+                }
+            )
+
+            r.raise_for_status()
+
+            return r.json()
+
+
+    async def update_user(
+        self,
+        user_id: str,
+        given_name: str,
+        family_name: str,
+        email: str
+    ):
+        logger.info(f"Aggiornamento utente {user_id}")
+
+        # Recupero del token amministrativo necessario
+        # per accedere alle API admin di Keycloak
+        admin_token = await self._get_admin_token()
+
+        # Endpoint admin per la modifica di un utente esistente
+        url = f"{self.keycloak_url}/admin/realms/{self.realm}/users/{user_id}"
+
+        async with httpx.AsyncClient() as client:
+            r = await client.put(
+                url,
                 json={
                     "firstName": given_name,
                     "lastName": family_name,
                     "email": email
                 },
-                headers={"Authorization": f"Bearer {admin_token}"}        
+                headers={
+                    "Authorization": f"Bearer {admin_token}"
+                }
             )
+
+            # Verifica che l'aggiornamento sia andato a buon fine
             r.raise_for_status()
+
             logger.info(f"Utente {user_id} aggiornato con successo")

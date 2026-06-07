@@ -16,7 +16,7 @@ async def update_user_detail(
 ):
     logger.info(f"Aggiornamento utente: {user['sub']}")
     service = UserService(
-         keycloak_url=KEYCLOAK_URL,
+        keycloak_url=KEYCLOAK_URL,
         realm=KEYCLOAK_REALM,
         admin_client_id=KEYCLOAK_ADMIN_CLIENT_ID,
         admin_client_secret=KEYCLOAK_ADMIN_CLIENT_SECRET
@@ -28,3 +28,18 @@ async def update_user_detail(
         family_name=user_data.family_name,
         email=user_data.email
     )
+
+@router.get("/detail")
+async def update_user_detail(
+    user: dict = Depends(get_current_user)
+):
+    logger.info(f"Informazioni utente: {user['sub']}")
+
+    service = UserService(
+         keycloak_url=KEYCLOAK_URL,
+        realm=KEYCLOAK_REALM,
+        admin_client_id=KEYCLOAK_ADMIN_CLIENT_ID,
+        admin_client_secret=KEYCLOAK_ADMIN_CLIENT_SECRET
+    )
+
+    return await service.get_user_info(user['sub'])
