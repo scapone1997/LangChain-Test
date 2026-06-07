@@ -1,5 +1,5 @@
 from langchain_ollama import ChatOllama
-from src.config import LLM_MODEL
+from src.config import settings
 
 def create_llm():
-    return ChatOllama(model=LLM_MODEL, temperature=0)
+    return ChatOllama(model=settings.llm_model, temperature=0)

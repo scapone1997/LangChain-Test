@@ -223,3 +223,6 @@ chroma_db/
 *.pyc
 
 .idea
+
+project_dump.py
+project_export.txt

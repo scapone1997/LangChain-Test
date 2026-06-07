@@ -19,4 +19,5 @@ dependencies = [
     "fastapi[standard]>=0.136.3",
     "python-jose[cryptography]>=3.5.0",
     "httpx>=0.28.1",
+    "pydantic-settings>=2.0.0",
 ]

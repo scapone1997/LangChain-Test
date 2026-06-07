@@ -2,8 +2,7 @@ import logging
 
 from attr.validators import matches_re
 from elasticsearch import Elasticsearch
-from elasticsearch.exceptions import NotFoundError
-from src.config import ELASTIC_URL, ELASTIC_INDEX
+from src.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -11,13 +10,13 @@ logger = logging.getLogger(__name__)
 class ElasticRepository:
 
     def __init__(self):
-        self._client = Elasticsearch(ELASTIC_URL, request_timeout=30)
+        self._client = Elasticsearch(settings.elastic_url, request_timeout=30)
 
     def init_index(self):
-        if self._client.indices.exists(index=ELASTIC_INDEX).body:
+        if self._client.indices.exists(index=settings.elastic_index).body:
             return
         self._client.indices.create(
-            index=ELASTIC_INDEX,
+            index=settings.elastic_index,
             mappings={
                 "properties": {
                     "content": {"type": "text"},
@@ -31,17 +30,17 @@ class ElasticRepository:
 
     def clear_chunks_by_user(self, user_id: str):
         self._client.delete_by_query(
-            index=ELASTIC_INDEX,
+            index=settings.elastic_index,
             query={"term": {"user_id": user_id}}
         )
-        self._client.indices.refresh(index=ELASTIC_INDEX)
+        self._client.indices.refresh(index=settings.elastic_index)
         logger.info(f"Chunks Elasticsearch eliminati per user_id={user_id}")
 
     def save_chunks(self, chunks, user_id: str):
         logger.info(f"Salvataggio {len(chunks)} chunks su Elasticsearch per user_id={user_id}")
         for i, chunk in enumerate(chunks):
             self._client.index(
-                index=ELASTIC_INDEX,
+                index=settings.elastic_index,
                 document={
                     "content": chunk.page_content,
                     "page": chunk.metadata.get("page"),
@@ -49,13 +48,13 @@ class ElasticRepository:
                     "user_id": user_id
                 }
             )
-        self._client.indices.refresh(index=ELASTIC_INDEX)
+        self._client.indices.refresh(index=settings.elastic_index)
         logger.info("Salvataggio Elasticsearch completato")
 
     def keyword_search(self, query: str, top_k: int, user_id: str) -> list[dict]:
         logger.info(f"Keyword search: '{query}' (top_k={top_k}, user_id={user_id})")
         response = self._client.search(
-            index=ELASTIC_INDEX,
+            index=settings.elastic_index,
             size=top_k,
             query={
                 "bool": {

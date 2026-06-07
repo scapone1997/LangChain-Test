@@ -5,7 +5,7 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from src.repository.elastic_repository import ElasticRepository
 from src.repository.pgvector_repository import PgvectorRepository
-from src.config import CHUNK_SIZE, CHUNK_OVERLAP
+from src.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -31,10 +31,10 @@ class DocumentService:
         return pages
 
     def _split(self, pages: list[Document]) -> list[Document]:
-        logger.info(f"Splitting {len(pages)} pagine (chunk_size={CHUNK_SIZE}, overlap={CHUNK_OVERLAP})")
+        logger.info(f"Splitting {len(pages)} pagine (chunk_size={settings.chunk_size}, overlap={settings.chunk_overlap})")
         splitter = RecursiveCharacterTextSplitter(
-            chunk_size=CHUNK_SIZE,
-            chunk_overlap=CHUNK_OVERLAP
+            chunk_size=settings.chunk_size,
+            chunk_overlap=settings.chunk_overlap
         )
         chunks = splitter.split_documents(pages)
         logger.info(f"Chunks prodotti: {len(chunks)}")

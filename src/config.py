@@ -1,27 +1,35 @@
 from pathlib import Path
-
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
-PDF_PATH = ROOT_DIR / "documenti" / "Regio Decreto 30 gennaio 1941, n. 12 - 20251007.pdf"
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=ROOT_DIR / ".env",
+        env_file_encoding="utf-8",
+    )
 
-LLM_MODEL = "qwen2.5:3b"
-EMBEDDING_MODEL = "nomic-embed-text"
+    # Database
+    postgres_dsn: str
+    elastic_url: str
+    keycloak_url: str
+    keycloak_admin_client_secret: str
 
-CHUNK_SIZE = 1000
-CHUNK_OVERLAP = 200
-TOP_K = 4
+    # Keycloak — statici
+    keycloak_realm: str = "langchain-realm"
+    keycloak_client_id: str = "frontend_client_id"
+    keycloak_admin_client_id: str = "admin-cli"
 
-POSTGRES_DSN = "postgresql://admin:admin@localhost:5432/ragdb"
+    # Elastic
+    elastic_index: str = "documents"
 
-ELASTIC_URL = "http://localhost:9200"
-ELASTIC_INDEX = "documents"
+    # RAG
+    llm_model: str = "qwen2.5:3b"
+    embedding_model: str = "nomic-embed-text"
+    chunk_size: int = 1000
+    chunk_overlap: int = 200
+    top_k: int = 4
+    embedding_dimension: int = 768
 
-EMBEDDING_DIMENSION = 768
 
-KEYCLOAK_URL = "http://localhost:8080"
-KEYCLOAK_REALM = "langchain-realm"
-KEYCLOAK_CLIENT_ID = "frontend_client_id"
-
-KEYCLOAK_ADMIN_CLIENT_ID="admin-cli"
-KEYCLOAK_ADMIN_CLIENT_SECRET="GYhHENFFh9XxbmPQfWzV9NS2th8R5wSi"
+settings = Settings()

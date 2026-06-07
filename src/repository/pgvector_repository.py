@@ -1,7 +1,7 @@
 import logging
 import psycopg
 from pgvector.psycopg import register_vector
-from src.config import POSTGRES_DSN, EMBEDDING_DIMENSION
+from src.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 class PgvectorRepository:
 
     def _get_connection(self):
-        conn = psycopg.connect(POSTGRES_DSN)
+        conn = psycopg.connect(settings.postgres_dsn)
         register_vector(conn)
         return conn
 

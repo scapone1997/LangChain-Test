@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from src.api.dependencies import get_current_user
 from src.api.schemas import UserUpdateRequest
 from src.service.user_service import UserService
-from src.config import KEYCLOAK_URL, KEYCLOAK_REALM, KEYCLOAK_ADMIN_CLIENT_ID, KEYCLOAK_ADMIN_CLIENT_SECRET
+from src.config import settings
 
 
 logger = logging.getLogger(__name__)
@@ -17,10 +17,10 @@ async def update_user_detail(
     
     logger.info(f"Aggiornamento utente: {user['sub']}")
     service = UserService(
-        keycloak_url=KEYCLOAK_URL,
-        realm=KEYCLOAK_REALM,
-        admin_client_id=KEYCLOAK_ADMIN_CLIENT_ID,
-        admin_client_secret=KEYCLOAK_ADMIN_CLIENT_SECRET
+        keycloak_url=settings.keycloak_url,
+        realm=settings.keycloak_realm,
+        admin_client_id=settings.keycloak_admin_client_id,
+        admin_client_secret=settings.keycloak_admin_client_secret
     )
 
     return await service.update_user(
@@ -37,10 +37,10 @@ async def get_user_detail(
     logger.info(f"Informazioni utente: {user['sub']}")
 
     service = UserService(
-        keycloak_url=KEYCLOAK_URL,
-        realm=KEYCLOAK_REALM,
-        admin_client_id=KEYCLOAK_ADMIN_CLIENT_ID,
-        admin_client_secret=KEYCLOAK_ADMIN_CLIENT_SECRET
+        keycloak_url=settings.keycloak_url,
+        realm=settings.keycloak_realm,
+        admin_client_id=settings.keycloak_admin_client_id,
+        admin_client_secret=settings.keycloak_admin_client_secret
     )
 
     return await service.get_user_info(user['sub'])

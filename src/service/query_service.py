@@ -1,7 +1,7 @@
 import logging
 from src.repository.elastic_repository import ElasticRepository
 from src.repository.pgvector_repository import PgvectorRepository
-from src.config import TOP_K
+from src.config import settings
 from src.prompts.prompts import GENERAL_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -18,8 +18,8 @@ class QueryService:
     def _hybrid_retrieval(self, question: str, user_id: str) -> list[dict]:
         query_embedding = self.embedding_model.embed_query(question)
 
-        keyword_results = self.elastic.keyword_search(question, TOP_K, user_id)
-        semantic_results = self.pgvector.semantic_search(query_embedding, TOP_K, user_id)
+        keyword_results = self.elastic.keyword_search(question, settings.top_k, user_id)
+        semantic_results = self.pgvector.semantic_search(query_embedding, settings.top_k, user_id)
 
         merged = {}
         for result in keyword_results + semantic_results:
@@ -27,7 +27,7 @@ class QueryService:
             if key not in merged:
                 merged[key] = result
 
-        return list(merged.values())[:TOP_K]
+        return list(merged.values())[:settings.top_k]
 
     def answer(self, question: str, user_id: str) -> dict:
         logger.info(f"Query: '{question}' per user_id={user_id}")

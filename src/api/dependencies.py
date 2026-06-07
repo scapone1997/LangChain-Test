@@ -8,7 +8,7 @@ import httpx
 from jose import jwt, JWTError
 from fastapi import HTTPException, Security
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from src.config import KEYCLOAK_URL, KEYCLOAK_REALM, KEYCLOAK_CLIENT_ID
+from src.config import settings
 
 _elastic: ElasticRepository = None
 _pgvector: PgvectorRepository = None
@@ -57,13 +57,13 @@ async def get_current_user(
     token = credentials.credentials
     try:
         # Recupera le chiavi pubbliche da Keycloak per verificare la firma del token
-        jwks_url = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
+        jwks_url = f"{settings.keycloak_url}/realms/{settings.keycloak_realm}/protocol/openid-connect/certs"
         async with httpx.AsyncClient() as client:
             r = await client.get(jwks_url)
             jwks = r.json()
 
         # Verifica firma, scadenza e audience del token — lancia JWTError se non valido
-        payload = jwt.decode(token, jwks, algorithms=["RS256"], audience=KEYCLOAK_CLIENT_ID)
+        payload = jwt.decode(token, jwks, algorithms=["RS256"], audience=settings.keycloak_client_id)
 
         # Restituisce il payload decodificato (contiene sub, email, ruoli, ecc.)
         return payload
