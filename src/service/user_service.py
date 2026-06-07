@@ -36,7 +36,6 @@ class UserService:
             self,
             user_id: str
     ):
-        
         logger.info(f"Prelevamento info da Keycloak per user {user_id}")
         
         admin_token = await self._get_admin_token()

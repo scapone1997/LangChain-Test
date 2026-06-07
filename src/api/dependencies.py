@@ -4,6 +4,7 @@ from src.repository.elastic_repository import ElasticRepository
 from src.repository.pgvector_repository import PgvectorRepository
 from src.service.document_service import DocumentService
 from src.service.query_service import QueryService
+from src.service.user_service import UserService
 import httpx
 from jose import jwt, JWTError
 from fastapi import HTTPException, Security
@@ -16,10 +17,11 @@ _embedding_model = None
 _llm = None
 _document_service: DocumentService = None
 _query_service: QueryService = None
+_user_service: UserService = None
 
 
 def init_dependencies():
-    global _elastic, _pgvector, _embedding_model, _llm, _document_service, _query_service
+    global _elastic, _pgvector, _embedding_model, _llm, _document_service, _query_service, _user_service
 
     _elastic = ElasticRepository()
     _pgvector = PgvectorRepository()
@@ -38,6 +40,13 @@ def init_dependencies():
         pgvector=_pgvector
     )
 
+    _user_service = UserService(
+        keycloak_url=settings.keycloak_url,
+        realm=settings.keycloak_realm,
+        admin_client_id=settings.keycloak_admin_client_id,
+        admin_client_secret=settings.keycloak_admin_client_secret
+    )
+
 
 def get_document_service() -> DocumentService:
     return _document_service
@@ -45,6 +54,9 @@ def get_document_service() -> DocumentService:
 
 def get_query_service() -> QueryService:
     return _query_service
+
+def get_user_service() -> UserService:
+    return _user_service
 
 
 security = HTTPBearer()
