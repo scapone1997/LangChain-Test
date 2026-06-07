@@ -37,7 +37,7 @@ async def get_user_detail(
     logger.info(f"Informazioni utente: {user['sub']}")
 
     service = UserService(
-         keycloak_url=KEYCLOAK_URL,
+        keycloak_url=KEYCLOAK_URL,
         realm=KEYCLOAK_REALM,
         admin_client_id=KEYCLOAK_ADMIN_CLIENT_ID,
         admin_client_secret=KEYCLOAK_ADMIN_CLIENT_SECRET
