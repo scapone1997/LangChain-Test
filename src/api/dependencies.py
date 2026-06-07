@@ -20,6 +20,11 @@ _query_service: QueryService = None
 _user_service: UserService = None
 
 
+def init_infrastructure():
+    _elastic.init_index()
+    _pgvector.check_if_table_exists()
+
+
 def init_dependencies():
     global _elastic, _pgvector, _embedding_model, _llm, _document_service, _query_service, _user_service
 

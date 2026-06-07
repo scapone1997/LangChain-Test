@@ -3,7 +3,6 @@ from fastapi import APIRouter, Depends
 from src.api.dependencies import get_current_user, get_user_service
 from src.api.schemas import UserUpdateRequest
 from src.service.user_service import UserService
-from src.config import settings
 
 
 logger = logging.getLogger(__name__)

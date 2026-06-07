@@ -12,6 +12,7 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     force=True
 )
+
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("elastic_transport").setLevel(logging.WARNING)
 
@@ -21,8 +22,7 @@ async def lifespan(app: FastAPI):
 
     # PRIMA del yield → eseguito all'AVVIO dell'app
     dependencies.init_dependencies()
-    dependencies._elastic.init_index()
-    dependencies._pgvector.check_if_table_exists()
+    dependencies.init_infrastructure()
 
     yield # ← qui l'app è "viva" e risponde alle richieste
 
