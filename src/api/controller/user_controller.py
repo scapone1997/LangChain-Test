@@ -13,7 +13,8 @@ router = APIRouter(prefix="/user", tags=["utente"])
 async def update_user_detail(
     user_data: UserUpdateRequest,
     user: dict = Depends(get_current_user)
-):
+) :
+    
     logger.info(f"Aggiornamento utente: {user['sub']}")
     service = UserService(
         keycloak_url=KEYCLOAK_URL,
@@ -22,15 +23,15 @@ async def update_user_detail(
         admin_client_secret=KEYCLOAK_ADMIN_CLIENT_SECRET
     )
 
-    await service.update_user(
+    return await service.update_user(
         user_id=user["sub"],
-        given_name=user_data.given_name,
-        family_name=user_data.family_name,
+        first_name=user_data.firstName,
+        last_name=user_data.lastName,
         email=user_data.email
     )
 
 @router.get("/detail")
-async def update_user_detail(
+async def get_user_detail(
     user: dict = Depends(get_current_user)
 ):
     logger.info(f"Informazioni utente: {user['sub']}")

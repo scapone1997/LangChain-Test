@@ -1,6 +1,5 @@
 import logging
 import httpx
-
 logger = logging.getLogger(__name__)
 
 class UserService:
@@ -52,17 +51,22 @@ class UserService:
             )
 
             r.raise_for_status()
+            data = r.json()
 
-            return r.json()
+            return {
+                "firstName": data.get("firstName", ""),
+                "lastName": data.get("lastName", ""),
+                "email": data.get("email", ""),
+            }
 
 
     async def update_user(
         self,
         user_id: str,
-        given_name: str,
-        family_name: str,
+        first_name: str,
+        last_name: str,
         email: str
-    ):
+    ) :
         logger.info(f"Aggiornamento utente {user_id}")
 
         # Recupero del token amministrativo necessario
@@ -76,8 +80,8 @@ class UserService:
             r = await client.put(
                 url,
                 json={
-                    "firstName": given_name,
-                    "lastName": family_name,
+                    "firstName": first_name,
+                    "lastName": last_name,
                     "email": email
                 },
                 headers={
@@ -89,3 +93,5 @@ class UserService:
             r.raise_for_status()
 
             logger.info(f"Utente {user_id} aggiornato con successo")
+
+        return await self.get_user_info(user_id=user_id)
