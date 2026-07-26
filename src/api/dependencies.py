@@ -1,7 +1,4 @@
-from src.core.embeddings import create_embedding_model
-from src.core.llm import create_llm
-from src.repository.elastic_repository import ElasticRepository
-from src.repository.pgvector_repository import PgvectorRepository
+from src.core.llamaindex import create_vector_store, create_llamaindex_settings
 from src.service.document_service import DocumentService
 from src.service.query_service import QueryService
 from src.service.user_service import UserService
@@ -11,39 +8,19 @@ from fastapi import HTTPException, Security
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from src.config import settings
 
-_elastic: ElasticRepository = None
-_pgvector: PgvectorRepository = None
-_embedding_model = None
-_llm = None
 _document_service: DocumentService = None
 _query_service: QueryService = None
 _user_service: UserService = None
 
 
-def init_infrastructure():
-    _elastic.init_index()
-    _pgvector.check_if_table_exists()
-
-
 def init_dependencies():
-    global _elastic, _pgvector, _embedding_model, _llm, _document_service, _query_service, _user_service
+    global _document_service, _query_service, _user_service
 
-    _elastic = ElasticRepository()
-    _pgvector = PgvectorRepository()
-    _embedding_model = create_embedding_model()
-    _llm = create_llm()
+    create_llamaindex_settings()
+    vector_store = create_vector_store()
 
-    _document_service = DocumentService(
-        embedding_model=_embedding_model,
-        elastic=_elastic,
-        pgvector=_pgvector
-    )
-    _query_service = QueryService(
-        llm=_llm,
-        embedding_model=_embedding_model,
-        elastic=_elastic,
-        pgvector=_pgvector
-    )
+    _document_service = DocumentService(vector_store=vector_store)
+    _query_service = QueryService(vector_store=vector_store)
 
     _user_service = UserService(
         keycloak_url=settings.keycloak_url,
@@ -59,6 +36,7 @@ def get_document_service() -> DocumentService:
 
 def get_query_service() -> QueryService:
     return _query_service
+
 
 def get_user_service() -> UserService:
     return _user_service

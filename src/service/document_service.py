@@ -1,57 +1,45 @@
 import logging
-import io
-from pypdf import PdfReader
-from langchain_core.documents import Document
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from src.repository.elastic_repository import ElasticRepository
-from src.repository.pgvector_repository import PgvectorRepository
-from src.config import settings
+import os
+import tempfile
+from llama_index.core import VectorStoreIndex, StorageContext, SimpleDirectoryReader
+from llama_index.vector_stores.postgres import PGVectorStore
 
 logger = logging.getLogger(__name__)
 
 
 class DocumentService:
 
-    def __init__(self, embedding_model, elastic: ElasticRepository, pgvector: PgvectorRepository):
-        self.embedding_model = embedding_model
-        self.elastic = elastic
-        self.pgvector = pgvector
+    def __init__(self, vector_store: PGVectorStore):
+        # Store PGVectorStore condiviso, inizializzato una volta sola all'avvio
+        self._vector_store = vector_store
 
-    def _parse_pdf(self, data: bytes) -> list[Document]:
-        logger.info(f"Parsing PDF ({len(data)} bytes)")
-        reader = PdfReader(io.BytesIO(data))
-        pages = [
-            Document(
-                page_content=page.extract_text() or "",
-                metadata={"page": i, "source": "upload"}
-            )
-            for i, page in enumerate(reader.pages)
-        ]
-        logger.info(f"Pagine estratte: {len(pages)}")
-        return pages
+    async def index_document(self, content: bytes, filename: str, user_id: str) -> int:
+        # Salva il PDF in una directory temporanea — SimpleDirectoryReader
+        # richiede un path su disco, non accetta BytesIO in memoria
+        with tempfile.TemporaryDirectory() as tmpdir:
+            filepath = os.path.join(tmpdir, filename)
+            with open(filepath, "wb") as f:
+                f.write(content)
 
-    def _split(self, pages: list[Document]) -> list[Document]:
-        logger.info(f"Splitting {len(pages)} pagine (chunk_size={settings.chunk_size}, overlap={settings.chunk_overlap})")
-        splitter = RecursiveCharacterTextSplitter(
-            chunk_size=settings.chunk_size,
-            chunk_overlap=settings.chunk_overlap
-        )
-        chunks = splitter.split_documents(pages)
-        logger.info(f"Chunks prodotti: {len(chunks)}")
-        return chunks
+            # Carica e chunka il PDF automaticamente (chunk_size e chunk_overlap
+            # sono configurati globalmente in create_llamaindex_settings())
+            documents = SimpleDirectoryReader(tmpdir).load_data()
 
-    async def index_document(self, data: bytes, filename: str, user_id: str) -> int:
-        logger.info(f"Inizio indicizzazione: {filename} per user_id={user_id}")
-        pages = self._parse_pdf(data)
-        chunks = self._split(pages)
+        # Inietta user_id e nome file nei metadata di ogni chunk,
+        # necessari per filtrare i risultati per utente in fase di query
+        for doc in documents:
+            doc.metadata["user_id"] = user_id
+            doc.metadata["source"] = filename
 
-        # embeddings calcolati nel service, non nel repository
-        embeddings = self.embedding_model.embed_documents(
-            [chunk.page_content for chunk in chunks]
+        # Costruisce l'indice e persiste i chunk + embedding su PGVectorStore
+        storage_context = StorageContext.from_defaults(vector_store=self._vector_store)
+        VectorStoreIndex.from_documents(
+            documents,
+            storage_context=storage_context,
+            show_progress=False
         )
 
-        self.elastic.save_chunks(chunks, user_id)
-        self.pgvector.save_chunks(chunks, embeddings, user_id)
-
-        logger.info(f"Indicizzazione completata: {filename} ({len(chunks)} chunks)")
-        return len(chunks)
+        logger.info(f"Indicizzati {len(documents)} pagine per user_id={user_id}")
+        # Restituisce il numero di pagine indicizzate (non di chunk —
+        # LlamaIndex può spezzare ogni pagina in più chunk internamente)
+        return len(documents)

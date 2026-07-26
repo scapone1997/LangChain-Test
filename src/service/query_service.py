@@ -1,7 +1,7 @@
 import logging
-from src.repository.elastic_repository import ElasticRepository
-from src.repository.pgvector_repository import PgvectorRepository
-from src.config import settings
+from llama_index.core import VectorStoreIndex, StorageContext
+from llama_index.core.vector_stores.types import MetadataFilters, ExactMatchFilter
+from llama_index.vector_stores.postgres import PGVectorStore
 from src.prompts.prompts import GENERAL_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -9,34 +9,39 @@ logger = logging.getLogger(__name__)
 
 class QueryService:
 
-    def __init__(self, llm, embedding_model, elastic: ElasticRepository, pgvector: PgvectorRepository):
-        self.llm = llm
-        self.embedding_model = embedding_model
-        self.elastic = elastic
-        self.pgvector = pgvector
+    def __init__(self, vector_store: PGVectorStore):
+        self._vector_store = vector_store
 
-    def _hybrid_retrieval(self, question: str, user_id: str) -> list[dict]:
-        query_embedding = self.embedding_model.embed_query(question)
-
-        keyword_results = self.elastic.keyword_search(question, settings.top_k, user_id)
-        semantic_results = self.pgvector.semantic_search(query_embedding, settings.top_k, user_id)
-
-        merged = {}
-        for result in keyword_results + semantic_results:
-            key = result["content"]
-            if key not in merged:
-                merged[key] = result
-
-        return list(merged.values())[:settings.top_k]
 
     def answer(self, question: str, user_id: str) -> dict:
-        logger.info(f"Query: '{question}' per user_id={user_id}")
-        results = self._hybrid_retrieval(question, user_id)
-        context = "\n\n".join(r["content"] for r in results)
-        prompt = GENERAL_PROMPT.format(context=context, question=question)
+        # Filtro per isolare i chunk dell'utente
+        filters = MetadataFilters(filters=[
+            ExactMatchFilter(key="user_id", value=user_id)
+        ])
 
-        logger.info("Invio prompt all'LLM")
-        response = self.llm.invoke(prompt)
-        logger.info("Risposta LLM ricevuta")
+        storage_context = StorageContext.from_defaults(vector_store=self._vector_store)
+        index = VectorStoreIndex.from_vector_store(
+            self._vector_store,
+            storage_context=storage_context
+        )
 
-        return {"answer": response.content, "sources": results}
+        query_engine = index.as_query_engine(
+            similarity_top_k=5,
+            filters=filters,
+            text_qa_template=GENERAL_PROMPT
+        )
+
+        response = query_engine.query(question)
+
+        sources = [
+            {
+                "page": node.metadata.get("page"),
+                "source": node.metadata.get("source"),
+                "score": node.score,
+                "search_type": "semantic"
+            }
+            for node in response.source_nodes
+        ]
+
+        logger.info(f"Query risposta generata per user_id={user_id}")
+        return {"answer": str(response), "sources":sources}

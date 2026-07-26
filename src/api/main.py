@@ -22,7 +22,6 @@ async def lifespan(app: FastAPI):
 
     # PRIMA del yield → eseguito all'AVVIO dell'app
     dependencies.init_dependencies()
-    dependencies.init_infrastructure()
 
     yield # ← qui l'app è "viva" e risponde alle richieste
 
