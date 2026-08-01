@@ -11,7 +11,7 @@ class Settings(BaseSettings):
 
     # Database
     postgres_dsn: str
-    elastic_url: str
+    #elastic_url: str
     keycloak_url: str
     keycloak_admin_client_secret: str
 
