@@ -5,8 +5,11 @@ import uuid
 from llama_index.core import VectorStoreIndex, StorageContext, SimpleDirectoryReader
 from llama_index.vector_stores.postgres import PGVectorStore
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import engine
+from src.db.models import Document
+from src.repository import document_repository
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +20,9 @@ class DocumentService:
         """Store PGVectorStore condiviso, inizializzato una volta sola all'avvio"""
         self._vector_store = vector_store
 
-    async def index_document(self, content: bytes, filename: str, user_id: str, notebook_id: uuid.UUID) -> int:
+    async def index_document(
+        self, content: bytes, filename: str, user_id: str, notebook_id: uuid.UUID, db: AsyncSession
+    ) -> int:
         # Salvo il PDF in una directory temporanea — SimpleDirectoryReader
         with tempfile.TemporaryDirectory() as tmpdir:
             filepath = os.path.join(tmpdir, filename)
@@ -41,9 +46,15 @@ class DocumentService:
             show_progress=False
         )
 
-        logger.info(f"Indicizzati {len(documents)} pagine per user_id={user_id}, notebook_id={notebook_id}")
+        chunks_indexed = len(documents)
+        await document_repository.create(db, notebook_id, filename, chunks_indexed)
+
+        logger.info(f"Indicizzati {chunks_indexed} pagine per user_id={user_id}, notebook_id={notebook_id}")
         # Restituiso il numero di pagine indicizzate (non di chunk, LlamaIndex può spezzare ogni pagina in più chunk internamente)
-        return len(documents)
+        return chunks_indexed
+
+    async def list_documents(self, db: AsyncSession, notebook_id: uuid.UUID) -> list[Document]:
+        return await document_repository.list_for_notebook(db, notebook_id)
 
     async def delete_notebook_chunks(self, notebook_id: uuid.UUID) -> None:
         """Rimuove tutti i chunk vettoriali associati al notebook (chiamato alla cancellazione del notebook).

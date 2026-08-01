@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.dependencies import get_current_user, get_db_session, get_document_service, get_notebook_service
-from src.api.schemas import NotebookCreate, NotebookResponse
+from src.api.schemas import DocumentResponse, NotebookCreate, NotebookResponse
 from src.service.document_service import DocumentService
 from src.service.notebook_service import NotebookNotFoundError, NotebookService
 
@@ -44,6 +44,22 @@ async def get_notebook(
         return await notebook_service.get(db, notebook_id, user["sub"])
     except NotebookNotFoundError:
         raise HTTPException(status_code=404, detail="Notebook non trovato")
+
+
+@router.get("/{notebook_id}/documents", response_model=list[DocumentResponse])
+async def list_documents(
+    notebook_id: uuid.UUID,
+    notebook_service: NotebookService = Depends(get_notebook_service),
+    document_service: DocumentService = Depends(get_document_service),
+    db: AsyncSession = Depends(get_db_session),
+    user: dict = Depends(get_current_user),
+):
+    try:
+        await notebook_service.get(db, notebook_id, user["sub"])
+    except NotebookNotFoundError:
+        raise HTTPException(status_code=404, detail="Notebook non trovato")
+
+    return await document_service.list_documents(db, notebook_id)
 
 
 @router.delete("/{notebook_id}", status_code=204)

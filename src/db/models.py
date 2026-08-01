@@ -23,6 +23,23 @@ class Notebook(Base):
     chat_sessions: Mapped[list["ChatSession"]] = relationship(
         back_populates="notebook", cascade="all, delete-orphan"
     )
+    documents: Mapped[list["Document"]] = relationship(
+        back_populates="notebook", cascade="all, delete-orphan"
+    )
+
+
+class Document(Base):
+    __tablename__ = "documents"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    notebook_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("notebooks.id", ondelete="CASCADE"), index=True
+    )
+    filename: Mapped[str]
+    chunks_indexed: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    notebook: Mapped["Notebook"] = relationship(back_populates="documents")
 
 
 class ChatSession(Base):

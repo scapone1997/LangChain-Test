@@ -32,6 +32,6 @@ async def upload_document(
         raise HTTPException(status_code=400, detail="Solo file PDF accettati.")
 
     content = await file.read()
-    chunks_indexed = await document_service.index_document(content, file.filename, user["sub"], notebook_id)
+    chunks_indexed = await document_service.index_document(content, file.filename, user["sub"], notebook_id, db)
 
     return UploadResponse(filename=file.filename, chunks_indexed=chunks_indexed, notebook_id=notebook_id)

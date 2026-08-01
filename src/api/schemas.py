@@ -56,3 +56,11 @@ class ChatMessageResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+class DocumentResponse(BaseModel):
+    id: uuid.UUID
+    filename: str
+    chunks_indexed: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
