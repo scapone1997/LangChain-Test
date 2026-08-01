@@ -1,3 +1,5 @@
+import logging
+
 from llama_index.core import VectorStoreIndex, StorageContext
 from llama_index.core.settings import Settings
 from llama_index.vector_stores.postgres import PGVectorStore
@@ -6,21 +8,28 @@ from llama_index.llms.ollama import Ollama
 from src.config import settings as app_settings
 import sqlalchemy
 
+logger = logging.getLogger(__name__)
+
 
 def create_vector_store() -> PGVectorStore:
     # PGVectorStore usa SQLAlchemy async internamente — richiede il driver asyncpg
-    # La DSN sincrona viene convertita aggiungendo il prefisso +asyncpg
-    async_dsn = app_settings.postgres_dsn.replace(
-        "postgresql://", "postgresql+asyncpg://"
+    logger.info(
+        f"Connessione a PGVectorStore: tabella=llamaindex_chunks, "
+        f"embed_dim={app_settings.embedding_dimension}"
     )
     return PGVectorStore(
         connection_string=app_settings.postgres_dsn,
-        async_connection_string=async_dsn,
+        async_connection_string=app_settings.async_postgres_dsn,
         table_name="llamaindex_chunks",
         embed_dim=app_settings.embedding_dimension,
     )
 
 def create_llamaindex_settings():
+    logger.info(
+        f"Configurazione LlamaIndex: llm={app_settings.llm_model}, "
+        f"embedding={app_settings.embedding_model}, chunk_size={app_settings.chunk_size}, "
+        f"chunk_overlap={app_settings.chunk_overlap}"
+    )
     Settings.llm = Ollama(
         model=app_settings.llm_model,
         temperature=0,

@@ -11,7 +11,7 @@ class Settings(BaseSettings):
 
     # Database
     postgres_dsn: str
-    elastic_url: str
+    #elastic_url: str
     keycloak_url: str
     keycloak_admin_client_secret: str
 
@@ -28,8 +28,12 @@ class Settings(BaseSettings):
     embedding_model: str = "nomic-embed-text"
     chunk_size: int = 1000
     chunk_overlap: int = 200
-    top_k: int = 4
+    top_k: int = 8
     embedding_dimension: int = 768
+
+    @property
+    def async_postgres_dsn(self) -> str:
+        return self.postgres_dsn.replace("postgresql://", "postgresql+asyncpg://")
 
 
 settings = Settings()
