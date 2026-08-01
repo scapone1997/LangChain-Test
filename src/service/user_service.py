@@ -11,6 +11,7 @@ class UserService:
         self.admin_client_secret = admin_client_secret
 
     async def _get_admin_token(self) -> str:
+        logger.debug("Richiesta token amministrativo Keycloak")
         # Endpoint OAuth2 di Keycloak utilizzato per ottenere un token amministrativo tramite client credentials
         url = f"{self.keycloak_url}/realms/master/protocol/openid-connect/token"
 

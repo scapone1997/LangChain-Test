@@ -1,3 +1,5 @@
+import logging
+
 from src.core.llamaindex import create_vector_store, create_llamaindex_settings
 from src.db.session import get_db_session
 from src.service.chat_service import ChatService
@@ -10,6 +12,8 @@ from jose import jwt, JWTError
 from fastapi import HTTPException, Security
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from src.config import settings
+
+logger = logging.getLogger(__name__)
 
 _document_service: DocumentService = None
 _query_service: QueryService = None
@@ -35,6 +39,11 @@ def init_dependencies():
         realm=settings.keycloak_realm,
         admin_client_id=settings.keycloak_admin_client_id,
         admin_client_secret=settings.keycloak_admin_client_secret
+    )
+
+    logger.info(
+        f"Dipendenze inizializzate: vector store, servizi RAG e servizio utente "
+        f"(Keycloak realm={settings.keycloak_realm})"
     )
 
 
@@ -79,6 +88,7 @@ async def get_current_user(
         # Restituisce il payload decodificato (contiene sub, email, ruoli, ecc.)
         return payload
 
-    except JWTError:
+    except JWTError as exc:
         # Token assente, scaduto o falsificato → blocca la richiesta
+        logger.warning(f"Autenticazione fallita: token JWT non valido ({exc})")
         raise HTTPException(status_code=401, detail="Token non valido")

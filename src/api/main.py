@@ -23,17 +23,22 @@ logging.basicConfig(
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("elastic_transport").setLevel(logging.WARNING)
 
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
     # PRIMA del yield → eseguito all'AVVIO dell'app
+    logger.info("Avvio RAG API: inizializzazione dipendenze...")
     dependencies.init_dependencies()
+    logger.info("RAG API pronta a ricevere richieste")
 
     yield # ← qui l'app è "viva" e risponde alle richieste
 
     # DOPO il yield → eseguito allo SPEGNIMENTO dell'app
     # (chiusura connessioni, cleanup, ecc.)
+    logger.info("Arresto RAG API in corso...")
 
 
 app = FastAPI(title="RAG API", version="1.0.0", lifespan=lifespan)

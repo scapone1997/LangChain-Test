@@ -23,6 +23,8 @@ class DocumentService:
     async def index_document(
         self, content: bytes, filename: str, user_id: str, notebook_id: uuid.UUID, db: AsyncSession
     ) -> int:
+        logger.debug(f"Avvio indicizzazione: filename={filename!r}, notebook_id={notebook_id}, size={len(content)} byte")
+
         # Salvo il PDF in una directory temporanea — SimpleDirectoryReader
         with tempfile.TemporaryDirectory() as tmpdir:
             filepath = os.path.join(tmpdir, filename)
@@ -60,7 +62,8 @@ class DocumentService:
         """Rimuove tutti i chunk vettoriali associati al notebook (chiamato alla cancellazione del notebook).
         PGVectorStore prefissa il table_name configurato ("llamaindex_chunks") con "data_"."""
         async with engine.begin() as conn:
-            await conn.execute(
+            result = await conn.execute(
                 text("DELETE FROM public.data_llamaindex_chunks WHERE metadata_->>'notebook_id' = :notebook_id"),
                 {"notebook_id": str(notebook_id)},
             )
+        logger.info(f"Chunk vettoriali eliminati per notebook_id={notebook_id}: {result.rowcount} righe")

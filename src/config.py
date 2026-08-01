@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     embedding_model: str = "nomic-embed-text"
     chunk_size: int = 1000
     chunk_overlap: int = 200
-    top_k: int = 4
+    top_k: int = 8
     embedding_dimension: int = 768
 
     @property

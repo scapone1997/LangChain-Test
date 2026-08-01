@@ -6,6 +6,7 @@ from llama_index.core.vector_stores.types import ExactMatchFilter, FilterConditi
 from llama_index.vector_stores.postgres import PGVectorStore
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.config import settings as app_settings
 from src.prompts.prompts import GENERAL_PROMPT
 from src.service.chat_service import ChatService
 
@@ -42,7 +43,7 @@ class QueryService:
         )
 
         query_engine = index.as_query_engine(
-            similarity_top_k=5,
+            similarity_top_k=app_settings.top_k,
             filters=filters,
             text_qa_template=GENERAL_PROMPT
         )
@@ -59,6 +60,12 @@ class QueryService:
             for node in response.source_nodes
         ]
 
+        if not sources:
+            logger.warning(
+                f"Nessuna fonte trovata per la query nel notebook_id={notebook_id} "
+                f"(notebook vuoto o nessun chunk pertinente)"
+            )
+
         if session_id is None:
             chat_session = await self._chat_service.create_session(
                 db, notebook_id, user_id, title=question[:60]
@@ -72,5 +79,8 @@ class QueryService:
         await self._chat_service.add_message(db, chat_session.id, "user", question, None)
         await self._chat_service.add_message(db, chat_session.id, "assistant", str(response), sources)
 
-        logger.info(f"Query risposta generata per user_id={user_id}, notebook_id={notebook_id}")
+        logger.info(
+            f"Query risposta generata: user_id={user_id}, notebook_id={notebook_id}, "
+            f"session_id={chat_session.id}, fonti={len(sources)}"
+        )
         return {"answer": str(response), "sources": sources, "session_id": chat_session.id}

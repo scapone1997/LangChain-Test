@@ -1,4 +1,3 @@
-import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -9,7 +8,6 @@ from src.api.schemas import DocumentResponse, NotebookCreate, NotebookResponse
 from src.service.document_service import DocumentService
 from src.service.notebook_service import NotebookNotFoundError, NotebookService
 
-logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/notebooks", tags=["notebooks"])
 
 
@@ -76,4 +74,3 @@ async def delete_notebook(
         raise HTTPException(status_code=404, detail="Notebook non trovato")
 
     await document_service.delete_notebook_chunks(notebook_id)
-    logger.info(f"Notebook {notebook_id} cancellato da user_id={user['sub']}")
