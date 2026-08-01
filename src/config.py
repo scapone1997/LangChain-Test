@@ -31,5 +31,9 @@ class Settings(BaseSettings):
     top_k: int = 4
     embedding_dimension: int = 768
 
+    @property
+    def async_postgres_dsn(self) -> str:
+        return self.postgres_dsn.replace("postgresql://", "postgresql+asyncpg://")
+
 
 settings = Settings()

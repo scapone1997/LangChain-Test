@@ -1,5 +1,8 @@
 from src.core.llamaindex import create_vector_store, create_llamaindex_settings
+from src.db.session import get_db_session
+from src.service.chat_service import ChatService
 from src.service.document_service import DocumentService
+from src.service.notebook_service import NotebookService
 from src.service.query_service import QueryService
 from src.service.user_service import UserService
 import httpx
@@ -11,16 +14,21 @@ from src.config import settings
 _document_service: DocumentService = None
 _query_service: QueryService = None
 _user_service: UserService = None
+_notebook_service: NotebookService = None
+_chat_service: ChatService = None
 
 
 def init_dependencies():
-    global _document_service, _query_service, _user_service
+    global _document_service, _query_service, _user_service, _notebook_service, _chat_service
 
     create_llamaindex_settings()
     vector_store = create_vector_store()
 
+    _notebook_service = NotebookService()
+    _chat_service = ChatService()
+
     _document_service = DocumentService(vector_store=vector_store)
-    _query_service = QueryService(vector_store=vector_store)
+    _query_service = QueryService(vector_store=vector_store, chat_service=_chat_service)
 
     _user_service = UserService(
         keycloak_url=settings.keycloak_url,
@@ -40,6 +48,14 @@ def get_query_service() -> QueryService:
 
 def get_user_service() -> UserService:
     return _user_service
+
+
+def get_notebook_service() -> NotebookService:
+    return _notebook_service
+
+
+def get_chat_service() -> ChatService:
+    return _chat_service
 
 
 security = HTTPBearer()

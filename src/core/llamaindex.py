@@ -9,13 +9,9 @@ import sqlalchemy
 
 def create_vector_store() -> PGVectorStore:
     # PGVectorStore usa SQLAlchemy async internamente — richiede il driver asyncpg
-    # La DSN sincrona viene convertita aggiungendo il prefisso +asyncpg
-    async_dsn = app_settings.postgres_dsn.replace(
-        "postgresql://", "postgresql+asyncpg://"
-    )
     return PGVectorStore(
         connection_string=app_settings.postgres_dsn,
-        async_connection_string=async_dsn,
+        async_connection_string=app_settings.async_postgres_dsn,
         table_name="llamaindex_chunks",
         embed_dim=app_settings.embedding_dimension,
     )

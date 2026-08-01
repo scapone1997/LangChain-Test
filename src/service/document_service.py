@@ -1,8 +1,12 @@
 import logging
 import os
 import tempfile
+import uuid
 from llama_index.core import VectorStoreIndex, StorageContext, SimpleDirectoryReader
 from llama_index.vector_stores.postgres import PGVectorStore
+from sqlalchemy import text
+
+from src.db.session import engine
 
 logger = logging.getLogger(__name__)
 
@@ -13,7 +17,7 @@ class DocumentService:
         """Store PGVectorStore condiviso, inizializzato una volta sola all'avvio"""
         self._vector_store = vector_store
 
-    async def index_document(self, content: bytes, filename: str, user_id: str) -> int:
+    async def index_document(self, content: bytes, filename: str, user_id: str, notebook_id: uuid.UUID) -> int:
         # Salvo il PDF in una directory temporanea — SimpleDirectoryReader
         with tempfile.TemporaryDirectory() as tmpdir:
             filepath = os.path.join(tmpdir, filename)
@@ -23,9 +27,10 @@ class DocumentService:
             # Carico e chunko il PDF automaticamente
             documents = SimpleDirectoryReader(tmpdir).load_data()
 
-        # Inietto user_id e nome file nei metadata di ogni chunk
+        # Inietto user_id, notebook_id e nome file nei metadata di ogni chunk
         for doc in documents:
             doc.metadata["user_id"] = user_id
+            doc.metadata["notebook_id"] = str(notebook_id)
             doc.metadata["source"] = filename
 
         # Costruisco l'indice e salvo i chunk + embedding su PGVectorStore
@@ -36,6 +41,15 @@ class DocumentService:
             show_progress=False
         )
 
-        logger.info(f"Indicizzati {len(documents)} pagine per user_id={user_id}")
+        logger.info(f"Indicizzati {len(documents)} pagine per user_id={user_id}, notebook_id={notebook_id}")
         # Restituiso il numero di pagine indicizzate (non di chunk, LlamaIndex può spezzare ogni pagina in più chunk internamente)
         return len(documents)
+
+    async def delete_notebook_chunks(self, notebook_id: uuid.UUID) -> None:
+        """Rimuove tutti i chunk vettoriali associati al notebook (chiamato alla cancellazione del notebook).
+        PGVectorStore prefissa il table_name configurato ("llamaindex_chunks") con "data_"."""
+        async with engine.begin() as conn:
+            await conn.execute(
+                text("DELETE FROM public.data_llamaindex_chunks WHERE metadata_->>'notebook_id' = :notebook_id"),
+                {"notebook_id": str(notebook_id)},
+            )
