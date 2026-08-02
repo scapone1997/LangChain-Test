@@ -48,6 +48,9 @@ class ChatSessionResponse(BaseModel):
 
     model_config = {"from_attributes": True}
 
+class ChatSessionUpdateRequest(BaseModel):
+    title: str
+
 class ChatMessageResponse(BaseModel):
     id: uuid.UUID
     role: str

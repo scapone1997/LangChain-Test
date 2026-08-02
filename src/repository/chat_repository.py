@@ -32,6 +32,18 @@ async def get_session(db: AsyncSession, session_id: uuid.UUID, user_id: str) -> 
     return result.scalar_one_or_none()
 
 
+async def update_title(db: AsyncSession, chat_session: ChatSession, title: str) -> ChatSession:
+    chat_session.title = title
+    await db.commit()
+    await db.refresh(chat_session)
+    return chat_session
+
+
+async def delete(db: AsyncSession, chat_session: ChatSession) -> None:
+    await db.delete(chat_session)
+    await db.commit()
+
+
 async def add_message(
     db: AsyncSession, session_id: uuid.UUID, role: str, content: str, sources: list | None
 ) -> ChatMessage:
