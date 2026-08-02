@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     # llama-index interroga Ollama per il contesto nativo del modello (per
     # qwen3:30b è enorme e fa allocare troppa memoria per la KV cache).
     llm_context_window: int = 4096
-    llm_request_timeout: float = 300.0
+    llm_request_timeout: float = 900.0
 
     @property
     def async_postgres_dsn(self) -> str:
