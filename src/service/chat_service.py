@@ -58,3 +58,16 @@ class ChatService:
         message = await chat_repository.add_message(db, session_id, role, content, sources)
         logger.debug(f"Messaggio salvato: session_id={session_id}, role={role}, len={len(content)}")
         return message
+
+    async def rename_session(
+        self, db: AsyncSession, session_id: uuid.UUID, user_id: str, title: str
+    ) -> ChatSession:
+        chat_session = await self.get_session(db, session_id, user_id)
+        chat_session = await chat_repository.update_title(db, chat_session, title)
+        logger.info(f"Sessione chat rinominata: id={session_id}, user_id={user_id}, title={title!r}")
+        return chat_session
+
+    async def delete_session(self, db: AsyncSession, session_id: uuid.UUID, user_id: str) -> None:
+        chat_session = await self.get_session(db, session_id, user_id)
+        await chat_repository.delete(db, chat_session)
+        logger.info(f"Sessione chat eliminata: id={session_id}, user_id={user_id}")
